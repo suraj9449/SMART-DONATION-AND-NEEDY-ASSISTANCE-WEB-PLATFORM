@@ -1,0 +1,327 @@
+# Project Memory
+
+## User Preferences
+
+- Default collaboration mode is review-first.
+- Before editing files:
+  1. inspect and explain the issue,
+  2. propose exact files to change and why,
+  3. wait for explicit approval.
+- Editing is allowed only when the user explicitly authorizes implementation.
+- Exception: `PROJECT_MEMORY.md` may be updated without asking first.
+- For `PROJECT_MEMORY.md`, save meaningful user prompts/instructions and session milestones proactively.
+- Prefer `cmd`-style command invocations when practical if that reduces tool overhead/tokens in this workspace.
+- Keep answers direct and practical.
+
+## Environment
+
+- Workspace root: `C:\Users\CHIRAG BAJAJ\OneDrive\AppData\Desktop\Hravinder_Agent`
+- Backend: `backend`
+- Volunteer frontend: `volunteer-app`
+- Admin frontend: `admin-app`
+- API base: `http://localhost:5000/api`
+- Known frontend ports:
+  - `5174`
+  - `5175`
+
+## Current Architecture Notes
+
+- Backend is Express + MongoDB.
+- Volunteer flow uses:
+  - `backend/controllers/volunteerController.js`
+  - `backend/routes/volunteer.js`
+  - `volunteer-app/src/pages/MyTasksPage.jsx`
+  - `volunteer-app/src/pages/SubmitReportPage.jsx`
+  - `volunteer-app/src/pages/DashboardPage.jsx`
+- Admin report visibility uses:
+  - `backend/routes/admin.js`
+  - `admin-app/src/services/adminService.js`
+  - `admin-app/src/pages/Admin/NeedyPage.jsx`
+
+## Recent Changes
+
+- User clarified the most recent work was UptimeRobot monitoring work, not the Track Aid live-location controller fixes.
+  - Treat UptimeRobot setup/verification as the latest session milestone.
+  - UptimeRobot should monitor `http://135.119.93.20/dawn/health`.
+  - External verification on 2026-04-27: `http://135.119.93.20/dawn/health` returned `200 {"status":"OK","timestamp":"..."}`.
+  - Direct backend health also worked at `http://135.119.93.20:5001/health`, but `/dawn/health` is preferred because it verifies the public reverse-proxy path used by deployed frontends.
+  - `http://135.119.93.20/health` returned `Cannot GET /health` and should not be used.
+  - User configured UptimeRobot as an HTTP(s) monitor and confirmed it is up.
+- Implemented Step 16 production health endpoints for backend:
+  - added `/live` liveness endpoint that returns 200 without checking MongoDB.
+  - changed `/ready` and `/health` to use `mongoose.connection.readyState`; they return 200 only when MongoDB is connected and 503 when disconnected.
+  - `/health` now returns simple stable monitoring JSON with status, service, uptime, db, and timestamp, without exposing secrets.
+  - request logging is quiet for `/live`, `/ready`, and `/health`.
+  - backend Docker/deploy health checks were updated to `5002`; `backend/docker-compose.yml` explicitly sets `PORT=5002` so the container does not depend on an uncommitted VM `.env` port value.
+  - Public UptimeRobot route remains `http://135.119.93.20/dawn/health` unless Nginx is changed.
+- Updated backend deploy workflow to avoid multiline SSH secret formatting issues:
+  - `.github/workflows/deploy.yml` no longer uses `appleboy/ssh-action`.
+  - deploy now expects repository secret `VM_SSH_KEY_B64`, a one-line base64 encoding of the VM private key.
+  - keep `VM_HOST=135.119.93.20` and `VM_USER=azureuser` as repository secrets.
+  - VM key test succeeded locally with `ssh -i ~/.ssh/github_actions_davn azureuser@localhost 'echo SSH_OK'`.
+- Redesigned all three public landing pages from the reference screenshot and `soothing_award_winning_ui_guide (1).md`:
+  - client landing is now closest to the donation-platform reference, with calm ivory/green UI, hero aid illustration, donor/volunteer/NGO flow card, how-it-works, donation categories, impact stats, trust/safety, tracking timeline, CTA, and footer.
+  - admin landing now uses the same soothing structure adapted to admin modules, operational timeline, trust controls, and sign-in CTA.
+  - volunteer landing now uses the same soothing structure adapted to registration, assigned tasks, proof reporting, volunteer safety, and task journey.
+  - updated `admin-app/src/pages/Home/AdminHomePage.jsx`, `client/src/pages/Home/HomePage.jsx`, `volunteer-app/src/pages/HomePage.jsx`, and each app's `src/styles/landing.css`.
+  - preserved existing login modal/auth behavior and CTA routes.
+  - elevated `npm.cmd run build` passed for `admin-app`, `volunteer-app`, and `client`.
+- Expanded and beautified the screenshot-style landing redesign:
+  - admin landing received more content depth: real admin use cases, decision-clarity band, monitoring cards, and footer columns.
+  - client landing received real use cases, proof-first band, testimonials, and footer columns.
+  - volunteer landing received volunteer use cases, field-ready workflow band, benefit cards, and footer columns.
+  - added shared calm section styling for use-case cards, testimonial cards, review/stat bands, and rich footers in all three `landing.css` files.
+  - elevated `npm.cmd run build` passed for `admin-app`, `volunteer-app`, and `client`; admin still emits existing Tailwind minifier warnings.
+- Adjusted landing-page heading spacing across all three apps:
+  - added more margin and line-height around hero headings, section headings, card headings, split-section headings, and final CTA headings.
+  - increased landing section vertical padding to reduce cramped heading/content spacing.
+  - elevated `npm.cmd run build` passed for `admin-app`, `volunteer-app`, and `client`.
+- Implemented `changes.md` point 5 for protected dashboards while leaving public landing pages unchanged:
+  - converted admin protected layout/dashboard styling from dark matte/glass to a minimal light Calm Impact UI in `admin-app/src/components/styles/adminLayout.css` and `admin-app/src/styles/admin.css`.
+  - styled the admin close/open menu button with a proper rounded minimal treatment.
+  - added protected volunteer minimal UI overrides in `volunteer-app/src/styles/volunteer.css`, including safer task-card wrapping/grid behavior to reduce overlapping on My Tasks.
+  - added protected client minimal UI overrides in `client/src/styles/client-shell.css`.
+  - did not edit any `landing.css` files.
+  - non-elevated builds still hit known Vite `spawn EPERM`; elevated `npm.cmd run build` passed for `admin-app`, `volunteer-app`, and `client`.
+- Fixed follow-up contrast issue after the minimal dashboard conversion:
+  - added final high-contrast protected-shell overrides so text/buttons remain readable on the new light backgrounds in admin, client, and volunteer apps.
+  - kept primary buttons white-on-green and secondary/text buttons dark or green-on-light.
+  - elevated `npm.cmd run build` passed again for `admin-app`, `volunteer-app`, and `client`.
+- Redesigned the three public landing pages with a bold minimalist glassmorphism system:
+  - `admin-app/src/pages/Home/AdminHomePage.jsx` now uses an executive navy/cyan/amber admin command-center design.
+  - `volunteer-app/src/pages/HomePage.jsx` now uses a forest/emerald/teal volunteer field-verification design.
+  - `client/src/pages/Home/HomePage.jsx` now uses a warm plum/rose/orange community-giving design.
+  - added isolated landing styles in each frontend at `src/styles/landing.css`.
+  - preserved existing auth modal behavior and CTA routes.
+- Verified landing redesign builds with elevated `npm.cmd run build` for `admin-app`, `volunteer-app`, and `client`.
+  - Initial non-elevated builds were blocked by Vite `spawn EPERM` in this sandbox.
+  - Admin build completed with existing Tailwind `@tailwind`/`@apply` minifier warnings.
+  - Client build completed with a plugin timing warning.
+- Extended the glassmorphism redesign beyond landing pages:
+  - admin protected layout/pages now match the navy/cyan/amber command-center theme.
+  - volunteer layout, login/register pages, and restored specialized/general registration pages now match the forest/emerald/teal field-verification theme.
+  - client app shell/common UI now uses the warm plum/rose/orange community-giving theme via `client/src/styles/client-shell.css`.
+  - restored `volunteer-app/src/pages/SpecializedRegisterPage.jsx` after an interrupted agent run had deleted it while `App.jsx` still imported it.
+- Final frontend verification after direct cleanup:
+  - elevated `npm.cmd run build` passed for `admin-app`, `volunteer-app`, and `client`.
+  - non-elevated builds still hit sandbox/Vite `spawn EPERM`.
+  - admin build still emits existing Tailwind `@tailwind`/`@apply` minifier warnings, but succeeds.
+- Converted volunteer authentication/registration entry points to popup-only behavior:
+  - homepage sign-in/register CTAs now open `volunteer-app/src/components/LoginModal.jsx`.
+  - the modal supports login, role choice, specialized registration, and general registration modes.
+  - `/login`, `/register-type`, `/register/specialized`, and `/register/unspecialized` now redirect to `/` instead of rendering standalone auth pages.
+  - unauthenticated protected volunteer routes now redirect to `/`.
+  - elevated `npm.cmd run build` passed for `volunteer-app`.
+- Added Step 15 basic backend monitoring/logging:
+  - installed `pino` and `pino-http` in `backend`
+  - added shared logger module at `backend/config/logger.js`
+  - wired request logging middleware into `backend/server.js`
+  - replaced central runtime `console.*` logging in backend startup, env validation, DB connection, error handling, and email-related operational paths
+  - kept `/health` in place for UptimeRobot and suppressed noisy auto-request logs for that path
+  - made Razorpay/UPI env vars optional in `backend/config/env.js` because payment features are not currently active
+- Fixed admin auth modal visibility in `admin-app`:
+  - rewrote `admin-app/src/components/Common/LoginModal.jsx` to use dedicated app CSS classes for popup rendering
+  - added explicit auth modal shell/form styling in `admin-app/src/styles/admin.css`
+  - reduced shared auth popup width further with a fixed narrower card width and viewport clamping
+  - added internal scrolling to the auth modal body so long signup content stays inside the popup
+  - fixed auth modal close/toggle buttons to use explicit `type="button"` and layered the close button above header effects
+  - avoids relying on utility-class compilation for the open/visible state of the login popup
+- Restyled `admin-app` auth popup UI:
+  - widened `admin-app/src/components/Common/LoginModal.jsx`
+  - added modal height/scroll handling for long signup content
+  - refreshed login/register form field styling in `admin-app/src/components/Auth/LoginForm.jsx` and `admin-app/src/components/Auth/RegisterForm.jsx`
+  - changed address fields to stack on narrow widths and fixed broken auth text glyphs/placeholders
+- Added GitHub Actions backend auto-deploy workflow in `.github/workflows/deploy.yml`:
+  - triggers on successful completion of `CI Pipeline` for `master`
+  - deploys to Azure VM over SSH using `appleboy/ssh-action`
+  - runs in `/home/azureuser/DAVN-donation-platform`
+  - restarts backend with `sudo docker-compose down` and `sudo docker-compose up -d --build`
+  - verifies deployment with `curl -f http://127.0.0.1:5001/health`
+- Updated GitHub Actions backend test step in `.github/workflows/ci.yml`:
+  - replaced `npm run test --if-present` with `npm test -- --passWithNoTests`
+  - CI now passes when Jest finds zero test files, while still running tests once they exist
+- Updated all three Vite frontends to use Vercel-relative API access:
+  - `admin-app`, `client`, and `volunteer-app` now use `VITE_API_URL=/api`
+  - each frontend `vercel.json` now rewrites `/api/*` to `http://135.119.93.20/dawn/api/*`
+  - each frontend `vercel.json` now rewrites `/health` to `http://135.119.93.20/dawn/health`
+  - shared axios/fetch API bases now default to `/api` instead of `http://localhost:5000/api`
+  - admin/volunteer socket URLs now derive from shared config and default to same-origin unless `VITE_SOCKET_URL` is set
+- Updated backend CORS allowlist in `backend/server.js` to include these Vercel origins:
+  - `https://davn-donation-platform.vercel.app`
+  - `https://davn-donation-platform-hadr.vercel.app`
+  - `https://davn-donation-platform-ac79.vercel.app`
+- Fixed `MyTasksPage` task normalization so task ids come from `_id` and list keys are more stable.
+- Added backend case accept/reject endpoints for volunteer case actions.
+- Fixed report submission enum mismatch for `needy_type`.
+- Added admin-side report listing endpoint and UI table.
+- Added downloadable report PDF support with:
+  - `backend/services/reportPdfService.js`
+  - admin download endpoint
+  - admin `Download PDF` button
+- Styled generated PDF output to be more structured and presentable.
+- Fixed local `code-review-graph` integration config:
+  - changed MCP launchers from `uvx code-review-graph serve` to `code-review-graph serve`
+  - removed unsupported `--json` flag from Claude `SessionStart` hook
+- Added backend Socket.IO wiring with JWT-authenticated socket connections and role/user rooms.
+- Emitted live update events for:
+  - admin volunteer approval/rejection
+  - admin needy assignment
+  - volunteer case accept/reject
+  - volunteer report submission
+- Wired volunteer dashboard and my-tasks pages to refetch on live socket events.
+- Replaced volunteer dashboard hardcoded `completedCases` with counts derived from live case data.
+- Wired admin dashboard and needy/report page to refetch on live socket events.
+- Added socket disconnect cleanup during logout/auth reset in both volunteer and admin apps.
+- Corrected `volunteer-app` dependency from `socket.io` to `socket.io-client`.
+- Locked app login/session handling by client role:
+  - `admin-app` now accepts only `admin`
+  - `client` now accepts only `user`
+  - `volunteer-app` protected areas now accept only `volunteer`
+- Preserved volunteer registration flow by allowing temporary login during registration, then re-authenticating after volunteer role upgrade before entering the volunteer dashboard.
+- Removed visible `Hravinder` branding from the three websites' user-facing UI text.
+- Current replacement labels are:
+  - `admin-app`: `Admin Portal`
+  - `volunteer-app`: `Volunteer Network` / `Volunteer Portal`
+  - `client`: `Community Platform`
+- Remaining non-UI references are internal upload-folder defaults (`hravinder`) and one testing guide markdown file.
+- Added `vercel.json` SPA rewrites for all three frontend apps so direct/deep links resolve to `index.html` on Vercel:
+  - `client/vercel.json`
+  - `admin-app/vercel.json`
+  - `volunteer-app/vercel.json`
+- Reached deployment stage, but memory had not been updated to reflect that milestone.
+- Cron job setup was completed/handled in a prior session, but the exact schedule, provider, and task details still need to be recorded here if required later.
+- Fixed local client registration 404 by adding a Vite dev proxy in `client/vite.config.js`:
+  - `/api` now proxies to `http://localhost:5000` during local development.
+  - production still uses relative `/api` for Vercel rewrites.
+- Fixed local volunteer specialized registration 404 by adding a Vite dev proxy in `volunteer-app/vite.config.js`:
+  - `/api` now proxies to `http://localhost:5000` during local development.
+  - this covers `/api/auth/register` and `/api/volunteers/register/specialized` from the volunteer app.
+- Cleaned up post-login styling and contrast in volunteer/client apps:
+  - replaced old blue/purple inline volunteer protected pages with the forest/matte glass system for dashboard, tasks, and report submission.
+  - added client-shell contrast overrides so gray/black utility text remains readable on crimson/matte surfaces.
+  - moved the client donation form page into `MainLayout` and the client matte glass system.
+  - elevated `npm.cmd run build` passed for `volunteer-app` and `client`; non-elevated builds still hit Vite sandbox `spawn EPERM`.
+- Changed auth behavior across all three frontends so saved localStorage sessions are not silently restored:
+  - `client`, `volunteer-app`, and `admin-app` clear stored auth state on app startup and require explicit sign-in.
+  - protected routes now redirect unauthenticated users to `/login`.
+  - client/admin `/login` routes open the existing login modal on the landing page; volunteer `/login` renders `LoginPage`.
+  - elevated `npm.cmd run build` passed for `client`, `volunteer-app`, and `admin-app`.
+- Tightened auth redirect behavior after dashboards were still opening without login:
+  - added refresh/close auth clearing in all three auth providers.
+  - removed admin landing auto-redirect to `/panel`.
+  - removed volunteer landing auto-redirect to `/dashboard`.
+  - removed client/admin login-form auto-redirect effects based only on `isAuthenticated`.
+  - only successful login form submission now redirects to dashboard/panel.
+  - elevated `npm.cmd run build` passed again for `client`, `volunteer-app`, and `admin-app`.
+- Implemented Real Aid Operations V1 from `real_use_cases_only.pdf`:
+  - client landing and donation pages now use a bright festival-impact visual direction and real aid lanes for surplus food, clothes/basic needs, emergency relief, verified cash, shelter, and medical aid.
+  - client donation form now captures operational details such as pickup windows, food freshness, serving counts, item condition, sizes, emergency priority, affected location, proof type/reference, and verification consent.
+  - client needy registration now allows `disaster_relief` for individuals as well as organizations.
+  - backend donation model/Joi validation now stores operational donation details and supports `emergency`, `clothes`, and `campaign` donation types in addition to existing types.
+  - backend individual needy model/Joi validation now supports `disaster_relief`.
+  - backend admin donations response now returns `details` for operational triage.
+  - backend verification reports now persist field-operation details from volunteer reports, including outcome, acknowledgment, issue flags, follow-up recommendation, and proof metadata.
+  - admin donations page now shows operational triage cards with actual backend statuses: `submitted`, `verified`, `in_delivery`, and `completed`.
+  - volunteer tasks now surface need type, contact, trust score, proof count, and field checklist context.
+  - volunteer report form now collects operation outcome, recipient acknowledgment, quality/safety notes, issue flags, follow-up recommendation, proof metadata, and verification summary.
+  - avoided adding `lucide-react` after npm install was interrupted; used dependency-free marker icons instead.
+  - elevated `npm.cmd run build` passed for `client`, `admin-app`, and `volunteer-app`; non-elevated builds still hit known Vite `spawn EPERM`.
+- Fixed client donation submit `422 Unprocessable Entity` caused by optional blank text fields:
+  - `backend/schemas/donationSchema.js` now treats blank optional donation detail strings/URIs as omitted.
+  - `client/src/components/Donation/DonationForm.jsx` now strips blank optional fields before posting and surfaces backend validation details in toast errors.
+  - `client/src/pages/Donation/DonationFormPage.jsx` now rethrows donation submit failures so the form-level handler can show the real validation detail instead of swallowing the error.
+  - restarted local backend process on port `5000` after the schema change; old running backend instances will keep returning stale validation errors until restarted.
+  - targeted backend Joi validation check passed.
+  - elevated `npm.cmd run build` passed for `client`; non-elevated build still hits known Vite sandbox `spawn EPERM`.
+- Fixed donation submit crash when uploading proof images:
+  - `backend/models/Donation.js` now uses an explicit Mongoose subdocument schema for `details.proofDocuments`.
+  - root cause was Mongoose interpreting nested `proofDocuments[].type` as the array caster, so proof objects were cast as strings.
+  - local Mongoose validation now accepts uploaded proof objects with `type`, `url`, `publicId`, and `notes`.
+  - restarted local backend on port `5000`; new listener PID was `21540`.
+  - elevated `npm.cmd run build` passed for `client`.
+- Implemented Real Aid location and live tracking V1:
+  - backend models now store GeoJSON-style coordinates for needy addresses and volunteer current locations.
+  - needy registration can capture browser GPS and persists it with the submitted request.
+  - volunteer accepted cases now start a tracking lifecycle (`assigned`, `accepted`, `in_route`, `completed`, `cancelled`).
+  - volunteer app sends browser GPS updates for accepted tasks via `POST /api/volunteers/location`.
+  - backend updates active assigned cases with the latest volunteer location and emits admin/volunteer Socket.IO events.
+  - added backend tracking API at `/api/tracking/mine` and `/api/tracking/:needyType/:caseId`.
+  - client app now has `/tracking` and `/tracking/:needyType/:caseId` pages with polling-based live status, ETA/distance, route visualization, and OpenStreetMap link.
+  - backend nearest-volunteer endpoint added at `/api/volunteers/cases/:caseId/nearest`.
+  - admin needy assignment modal now shows nearest GPS-enabled volunteers when coordinates are available.
+  - verification/admin assignment routes now write `verified_by` and tracking assignment state to the needy record.
+  - elevated builds passed for `client`, `volunteer-app`, and `admin-app`.
+  - backend syntax checks passed and `npm.cmd test -- --passWithNoTests` passed with no tests found.
+  - backend was restarted cleanly on port `5000`; health check passed.
+- Upgraded client tracking from 5-second polling to live server-pushed map updates:
+  - added SSE stream service in `backend/services/trackingStreamService.js`.
+  - added authenticated EventSource route `GET /api/tracking/:needyType/:caseId/stream` using query-token auth because browser EventSource cannot set custom auth headers.
+  - volunteer GPS updates now emit directly to active tracking streams for assigned cases.
+  - `client/src/services/trackingService.js` opens an `EventSource` stream instead of polling.
+  - `client/src/pages/Tracking/TrackingPage.jsx` now updates marker position immediately from streamed volunteer coordinates.
+  - route line and marker positions are calculated from actual case/volunteer lat/lng bounds.
+  - elevated `npm.cmd run build` passed for `client`.
+  - backend syntax checks passed and backend restarted on port `5000`; health check passed.
+- Fixed volunteer homepage popup login not opening dashboard:
+  - root cause was `volunteer-app/src/components/LoginModal.jsx` using `onSuccess={onClose}` for embedded `LoginPage`, so successful popup login only closed the modal.
+  - added `onLoginSuccess` prop to `LoginModal`.
+  - `volunteer-app/src/pages/HomePage.jsx` now closes the modal and navigates to `/dashboard` after popup login.
+  - direct `/login` page already navigated correctly.
+  - elevated `npm.cmd run build` passed for `volunteer-app`.
+- Fixed live tracking map not appearing when the SSE stream is slow/failing:
+  - `client/src/pages/Tracking/TrackingPage.jsx` now loads the current tracking record with REST first, then listens for live SSE updates.
+  - the map can render from current backend tracking data instead of waiting only for `tracking:snapshot`.
+  - `volunteer-app/src/pages/MyTasksPage.jsx` now awaits the live-location POST before showing the success toast.
+  - elevated `npm.cmd run build` passed for `client` and `volunteer-app`; non-elevated builds still hit the known Vite sandbox `spawn EPERM`.
+- Added browser console diagnostics for Track Aid:
+  - tracking list load logs API result counts and generated `Track Route` targets.
+  - `Track Route` button clicks log the exact destination route.
+  - tracking detail REST loads, SSE stream open/errors/events, and map render state now log case id, status, and missing/present coordinates.
+  - elevated `npm.cmd run build` passed for `client`.
+- Fixed assigned-case live location not appearing on Track Aid:
+  - `backend/controllers/volunteerController.js` now applies volunteer GPS updates to cases with tracking status `assigned`, `accepted`, or `in_route`.
+  - `backend/controllers/trackingController.js` now falls back to the assigned volunteer profile's `currentLocation` when the needy case has no `tracking.lastVolunteerLocation` yet.
+  - backend syntax checks passed for `trackingController.js` and `volunteerController.js`.
+  - restarted local backend on port `5000`; `/health` returned OK.
+
+## Known Issues / Pending Work
+
+- Location/tracking V1 remaining limits:
+  - map is an in-app live coordinate map plus OpenStreetMap link, not embedded tile maps or road-polyline turn-by-turn routing.
+  - location-based matching only works when needy and volunteers have granted browser GPS.
+  - nearest-volunteer UI is currently in admin needy assignment flow for individual needy records.
+- Saved product research for later implementation: real India charity/NGO pain points and matching website features.
+  - Fake online donation pages and cloned charity websites: add `Verified Case` badges, official-platform-only payment warnings, verification timeline, and avoid showing personal UPI IDs.
+  - Fake medical fundraisers using morphed documents or reused photos: add medical-specific verification fields such as hospital name, doctor name, bill/prescription upload, hospital contact, and `documents pending verification` status.
+  - NGOs misusing orphan/beneficiary claims: add organization verification checklist with registration certificate, PAN, address proof, 12A/80G if available, person-in-charge details, beneficiary count, and duplicate beneficiary checks.
+  - Fake NGO job/volunteer scams: show `No fee required to become a volunteer/request help`, add volunteer approval status, and issue official volunteer ID only after approval.
+  - NGOs being cheated by fake CSR/donation offers: add admin-side donation/CSR request tracker, suspicious activity logging, and payment reconciliation by transaction ID/donor/status.
+  - Rural/low-digital-literacy users and shared-phone usage: prioritize mobile-first forms, save progress, phone-number-first login/registration, Hindi/simple language mode, voice note upload, and assisted needy registration by volunteers.
+  - Highest-impact future features: client purpose screen (`I want to donate` / `I need help`), volunteer next-action dashboard, verified-case timeline, medical/organization-specific forms, and simple-language trust notices.
+- The new Vercel rewrite files now match the requested API proxy config exactly, but they no longer include the previous SPA catch-all rewrite. If direct client-side deep links fail on Vercel, add an SPA fallback after the API/health rewrites.
+- Admin and volunteer Socket.IO clients no longer point at the raw backend host. If live sockets are required through Vercel, verify whether same-origin socket proxying is configured or set `VITE_SOCKET_URL` appropriately.
+- Dependency note:
+  - `volunteer-app` has an existing Vite / `@vitejs/plugin-react` peer dependency mismatch.
+  - `--legacy-peer-deps` may be required for npm installs until dependency versions are aligned.
+- Local build verification is partially blocked in this environment by Vite sandbox `spawn EPERM` during config resolution.
+- `code-review-graph` is configured locally, but its MCP tools were not exposed through the available tool interface in this session.
+- Role-lock fix was verified by code inspection, but not full browser runtime testing in this sandbox.
+- Admin auth modal restyle was applied, but local `npm run build` verification is still blocked here by the same Vite `spawn EPERM` config-resolution issue.
+
+## Next Recommended Task
+
+- Run the apps together and verify end-to-end live behavior:
+  - admin assigns volunteer -> volunteer task list updates without refresh
+  - volunteer accepts/rejects -> volunteer/admin screens refresh live
+  - volunteer submits report -> admin reports list refreshes live
+  - volunteer dashboard `completedCases` increments live after report submission
+- Verify role isolation end-to-end:
+  - admin credentials are rejected by `client` and `volunteer-app`
+  - user credentials are rejected by `admin-app` and `volunteer-app`
+  - volunteer credentials are rejected by `admin-app` and `client`
+- If any live refresh is still missed, add targeted event payload handling instead of broad refetch-only listeners.
+
+## Maintenance Rule
+
+- Update this file after meaningful architectural, workflow, or user-preference changes.
+- This file is the one exception to review-first approval: keep it current without asking first.
